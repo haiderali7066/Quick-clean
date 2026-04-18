@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Playfair_Display, DM_Sans } from "next/font/google";
 import "./globals.css";
+import Navbar from '@/components/Navbar';
+import Footer from '@/components/Footer';
 
 const playfair = Playfair_Display({
   subsets: ["latin"],
@@ -15,23 +17,47 @@ const dmSans = DM_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "World Sports Summit 2025 — Dubai",
+  title: "Quick Clean General Trading | Yasil Energy Group",
   description:
-    "The premier global platform bringing together elite decision makers, world-class athletes, and visionaries under the patronage of Sheikh Hamdan bin Mohammed.",
-  keywords: ["World Sports Summit", "Dubai", "Sports", "FIFA", "Athletes", "Sheikh Hamdan"],
+    "Quick Clean General Trading L.L.C – O.P.C is part of Yasil Energy Group, specializing in home appliances, electronics, cooling systems, and car care equipment across the UAE.",
+  keywords: [
+    "Quick Clean UAE",
+    "General Trading UAE",
+    "home appliances UAE",
+    "electronics trading UAE",
+    "car wash equipment UAE",
+    "refrigeration systems UAE",
+    "Yasil Energy Group subsidiaries",
+  ],
   openGraph: {
-    title: "World Sports Summit 2025",
-    description: "The world's most influential sports gathering — Dubai, UAE.",
-    url: "https://www.worldsportssummit.org/",
-    siteName: "World Sports Summit",
+    title: "Quick Clean General Trading",
+    description:
+      "Supplying high-demand home appliances, electronics, cooling systems, and car care equipment across the UAE.",
+    url: "https://qc.yasilenergy.com/",
+    siteName: "Quick Clean General Trading",
     type: "website",
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Quick Clean General Trading",
+    description:
+      "UAE-based trading company offering appliances, electronics, and cleaning equipment solutions.",
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html lang="en" className={`${playfair.variable} ${dmSans.variable}`}>
-      <body className="font-sans antialiased bg-white text-gray-900">{children}</body>
+      <body className="font-sans antialiased bg-white text-gray-900">
+        <Navbar/>
+        {children}
+        <Footer/>
+      </body>
     </html>
   );
 }

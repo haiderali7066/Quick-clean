@@ -1,285 +1,422 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { motion, AnimatePresence, useInView } from 'framer-motion';
+import Link from 'next/link';
 
 /* ════════════════════════════════════════════════════
-   SHARED UTILITIES
+   TYPES
 ════════════════════════════════════════════════════ */
+interface Slide {
+  headline: string;
+  sub: string;
+  tag: string;
+  img: string;
+  cta: string;
+}
 
-/** Fires once when the element enters the viewport */
+interface StatItem {
+  value: string;
+  label: string;
+}
+
+interface ProductCategory {
+  icon: React.ReactNode;
+  title: string;
+  desc: string;
+  items: string[];
+  img: string;
+  delay: number;
+}
+
+interface WhyItem {
+  icon: React.ReactNode;
+  title: string;
+  desc: string;
+}
+
+interface IndustryItem {
+  icon: React.ReactNode;
+  title: string;
+  desc: string;
+}
+
+/* ════════════════════════════════════════════════════
+   SHARED HOOK
+════════════════════════════════════════════════════ */
 function useReveal(threshold = 0.12) {
   const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([e]) => { if (e.isIntersecting) { setVisible(true); obs.disconnect(); } },
-      { threshold }
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [threshold]);
-  return { ref, visible };
-}
-
-/** Animated number counter */
-function Counter({ target, suffix = '' }: { target: number; suffix?: string }) {
-  const [count, setCount] = useState(0);
-  const { ref, visible } = useReveal(0.4);
-  useEffect(() => {
-    if (!visible) return;
-    let n = 0;
-    const step = Math.max(1, Math.ceil(target / 55));
-    const t = setInterval(() => {
-      n += step;
-      if (n >= target) { setCount(target); clearInterval(t); }
-      else setCount(n);
-    }, 18);
-    return () => clearInterval(t);
-  }, [visible, target]);
-  return <span ref={ref}>{count}{suffix}</span>;
+  const isInView = useInView(ref, { once: true, margin: '-80px 0px' });
+  return { ref, visible: isInView };
 }
 
 /* ════════════════════════════════════════════════════
-   REUSABLE CARDS  (identical style to WSS)
+   HERO CAROUSEL DATA
 ════════════════════════════════════════════════════ */
-
-function StatCard({ value, label }: { value: string; label: string }) {
-  return (
-    <div className="bg-[#EFECE5] rounded-3xl p-8 flex flex-col justify-center items-center text-center transition-all duration-300 hover:-translate-y-1 hover:shadow-lg">
-      <h4 className="text-5xl font-extrabold text-gray-900 mb-3 tracking-tighter">{value}</h4>
-      <p className="text-[10px] text-gray-500 uppercase tracking-[0.2em] font-bold leading-snug">{label}</p>
-    </div>
-  );
-}
-
-function DivisionCard({ title, sub, img }: { title: string; sub: string; img: string }) {
-  return (
-    <div className="rounded-3xl relative overflow-hidden group cursor-pointer">
-      {/* label */}
-      <div className="absolute top-5 left-5 z-20">
-        <p className="text-[9px] font-bold text-white/70 uppercase tracking-widest mb-1 drop-shadow-md">Division</p>
-        <p className="text-sm font-bold text-white drop-shadow-lg leading-snug">{title}</p>
-        <p className="text-[10px] text-white/60 mt-0.5">{sub}</p>
-      </div>
-      <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-transparent to-black/30 z-10 opacity-70 group-hover:opacity-90 transition-opacity duration-500" />
-      <img
-        src={img} alt={title}
-        className="absolute inset-0 w-full h-full object-cover grayscale-[40%] group-hover:grayscale-0 group-hover:scale-105 transition-all duration-700"
-        loading="lazy"
-      />
-    </div>
-  );
-}
+const SLIDES: Slide[] = [
+  {
+    tag: 'Home & Commercial Solutions',
+    headline: 'Reliable Products\nfor Every Space',
+    sub: 'From appliances to cooling systems — Quick Clean delivers quality products built for efficiency and lasting performance across UAE homes and businesses.',
+    img: 'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?q=80&w=2070&auto=format&fit=crop',
+    cta: 'Explore Products',
+  },
+  {
+    tag: 'Professional Car Wash Equipment',
+    headline: 'Power Your\nWash Station',
+    sub: 'Professional-grade car wash machines and cleaning systems trusted by service stations and garages across the UAE.',
+    img: 'https://images.unsplash.com/photo-1607860108855-64acf2078ed9?q=80&w=2070&auto=format&fit=crop',
+    cta: 'View Equipment',
+  },
+  {
+    tag: 'Cooling & Refrigeration',
+    headline: 'Stay Cool.\nStay Efficient.',
+    sub: 'Advanced air cooling and refrigeration units designed for the UAE climate — ideal for commercial and industrial environments.',
+    img: 'https://images.unsplash.com/photo-1621905252507-b35492cc74b4?q=80&w=2070&auto=format&fit=crop',
+    cta: 'See Solutions',
+  },
+];
 
 /* ════════════════════════════════════════════════════
-   HOME PAGE
+   HERO CAROUSEL
 ════════════════════════════════════════════════════ */
-export default function Home() {
-  const { ref: heroRef, visible: heroVis } = useReveal(0.01);
+function HeroCarousel() {
+  const [current, setCurrent] = useState(0);
+  const [direction, setDirection] = useState(1);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const goTo = useCallback((index: number, dir: number) => {
+    setDirection(dir);
+    setCurrent(index);
+  }, []);
+
+  const next = useCallback(() => {
+    goTo((current + 1) % SLIDES.length, 1);
+  }, [current, goTo]);
+
+  const prev = useCallback(() => {
+    goTo((current - 1 + SLIDES.length) % SLIDES.length, -1);
+  }, [current, goTo]);
+
+  useEffect(() => {
+    timerRef.current = setInterval(next, 6000);
+    return () => { if (timerRef.current) clearInterval(timerRef.current); };
+  }, [next]);
+
+  const slide = SLIDES[current];
+
+  const variants = {
+    enter: (d: number) => ({ x: d * 80, opacity: 0, scale: 1.02 }),
+    center: { x: 0, opacity: 1, scale: 1 },
+    exit: (d: number) => ({ x: d * -80, opacity: 0, scale: 0.98 }),
+  };
 
   return (
-    <main className="min-h-screen bg-[#FAFAF8] text-gray-900 font-sans selection:bg-orange-500 selection:text-white">
-      <Navbar />
-
-      {/* ── GLOBAL KEYFRAMES ── */}
-      <style>{`
-        @keyframes kenBurns {
-          from { transform: scale(1.05) translateX(0); }
-          to   { transform: scale(1.13) translateX(-20px); }
-        }
-        @keyframes fadeUp {
-          from { opacity:0; transform:translateY(28px); }
-          to   { opacity:1; transform:translateY(0); }
-        }
-        @keyframes slideInLeft {
-          from { opacity:0; transform:translateX(-40px); }
-          to   { opacity:1; transform:translateX(0); }
-        }
-        .reveal-up {
-          opacity: 0;
-          transform: translateY(30px);
-          transition: opacity 0.7s ease, transform 0.7s ease;
-        }
-        .reveal-up.visible {
-          opacity: 1;
-          transform: translateY(0);
-        }
-      `}</style>
-
-      {/* ═══════════════════════════════════════
-          HERO
-      ═══════════════════════════════════════ */}
-      <header className="relative w-full h-[90vh] bg-black overflow-hidden">
-        <img
-          src="https://images.unsplash.com/photo-1497435334941-8c899ee9e8e9?q=80&w=2070&auto=format&fit=crop"
-          alt="Energy Operations"
-          className="absolute inset-0 w-full h-full object-cover opacity-45"
-          style={{ animation: 'kenBurns 22s ease-in-out infinite alternate' }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/38 to-transparent" />
-        {/* orange accent line — matching WSS */}
-        <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-gradient-to-r from-orange-500 via-orange-400 to-transparent" />
-
-        <div
-          ref={heroRef}
-          className="relative z-10 h-full flex flex-col justify-end px-6 lg:px-12 pb-24 max-w-6xl"
-          style={{
-            opacity: heroVis ? 1 : 0,
-            transform: heroVis ? 'translateY(0)' : 'translateY(32px)',
-            transition: 'opacity 1s ease, transform 1s ease',
-          }}
+    <section className="relative w-full h-[92vh] bg-[#060F1E] overflow-hidden">
+      {/* Background image */}
+      <AnimatePresence custom={direction} mode="sync">
+        <motion.div
+          key={`bg-${current}`}
+          className="absolute inset-0"
+          initial={{ scale: 1.08, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          exit={{ scale: 0.96, opacity: 0 }}
+          transition={{ duration: 1.1, ease: 'easeInOut' }}
         >
-          <p className="text-orange-400 text-xs font-bold uppercase tracking-[0.3em] mb-4">
-            Yasil Energy Group — Abu Dhabi, UAE
-          </p>
-          <h1 className="text-4xl md:text-6xl lg:text-7xl font-extrabold text-white leading-[1.08] tracking-tighter mb-8 max-w-4xl">
-            Powering Industry.<br />
-            Fuelling Growth.<br />
-            <span className="text-orange-400">Built on Integrity.</span>
-          </h1>
-          <div className="flex flex-wrap items-center gap-4">
-            <span className="bg-white text-black px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest shadow-lg cursor-pointer hover:bg-orange-500 hover:text-white transition-colors duration-300">
-              Our Services
-            </span>
-            <button className="bg-transparent border border-white/50 backdrop-blur-sm text-white px-8 py-2.5 rounded-full text-xs font-bold hover:bg-white hover:text-black transition-all duration-300 uppercase tracking-widest">
-              Contact Us
-            </button>
-          </div>
+          <img
+            src={slide.img}
+            alt={slide.headline}
+            className="w-full h-full object-cover"
+          />
+        </motion.div>
+      </AnimatePresence>
+
+      {/* Overlays */}
+      <div className="absolute inset-0 bg-gradient-to-r from-[#040D1E]/95 via-[#040D1E]/70 to-transparent z-10" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#040D1E]/60 via-transparent to-transparent z-10" />
+
+      {/* Bottom accent */}
+      <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-gradient-to-r from-blue-500 via-blue-400 to-transparent z-20" />
+
+      {/* Content */}
+      <div className="relative z-20 h-full flex flex-col justify-end px-6 lg:px-16 pb-28 max-w-6xl">
+        <AnimatePresence custom={direction} mode="wait">
+          <motion.div
+            key={`content-${current}`}
+            custom={direction}
+            variants={variants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{ duration: 0.65, ease: [0.25, 0.46, 0.45, 0.94] }}
+          >
+            <p className="text-blue-400 text-xs font-bold uppercase tracking-[0.35em] mb-4">
+              {slide.tag}
+            </p>
+            <h1 className="text-4xl md:text-6xl lg:text-7xl font-extrabold text-white leading-[1.07] tracking-tighter mb-6 max-w-3xl whitespace-pre-line">
+              {slide.headline}
+            </h1>
+            <p className="text-gray-300 text-base md:text-lg max-w-xl leading-relaxed mb-10">
+              {slide.sub}
+            </p>
+            <div className="flex flex-wrap gap-4">
+              <Link href="/contact">
+                <span className="bg-blue-600 hover:bg-blue-500 text-white px-8 py-3.5 rounded-full text-sm font-bold uppercase tracking-widest transition-all duration-300 shadow-[0_0_24px_rgba(37,99,235,0.4)] hover:shadow-[0_0_32px_rgba(37,99,235,0.6)] cursor-pointer inline-block">
+                  {slide.cta}
+                </span>
+              </Link>
+              <Link href="/about">
+                <span className="border border-white/30 backdrop-blur-sm text-white px-8 py-3.5 rounded-full text-sm font-bold uppercase tracking-widest hover:bg-white/10 transition-all duration-300 cursor-pointer inline-block">
+                  About Us
+                </span>
+              </Link>
+            </div>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+
+      {/* Slide indicators */}
+      <div className="absolute bottom-10 right-12 z-20 flex items-center gap-3">
+        {SLIDES.map((_, i) => (
+          <button
+            key={i}
+            onClick={() => goTo(i, i > current ? 1 : -1)}
+            className={`transition-all duration-500 rounded-full ${
+              i === current
+                ? 'w-8 h-2 bg-blue-400'
+                : 'w-2 h-2 bg-white/30 hover:bg-white/60'
+            }`}
+          />
+        ))}
+      </div>
+
+      {/* Prev / Next */}
+      <button
+        onClick={prev}
+        className="absolute left-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full border border-white/20 bg-white/5 backdrop-blur-sm flex items-center justify-center text-white hover:bg-white/15 transition-all duration-300"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M15 18l-6-6 6-6" />
+        </svg>
+      </button>
+      <button
+        onClick={next}
+        className="absolute right-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full border border-white/20 bg-white/5 backdrop-blur-sm flex items-center justify-center text-white hover:bg-white/15 transition-all duration-300"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M9 18l6-6-6-6" />
+        </svg>
+      </button>
+
+      {/* Group badge */}
+      {/* <div className="absolute top-8 right-12 z-20">
+        <div className="bg-white/8 backdrop-blur-md border border-white/10 rounded-2xl px-5 py-3 text-center">
+          <p className="text-[9px] text-blue-300 uppercase tracking-widest font-bold">Part of</p>
+          <p className="text-white text-xs font-bold mt-0.5">Yasil Energy Group</p>
         </div>
-      </header>
-
-      {/* ═══════════════════════════════════════
-          WHO WE ARE — BENTO GRID
-      ═══════════════════════════════════════ */}
-      <BentoSection />
-
-      {/* ═══════════════════════════════════════
-          OUR COMPANIES
-      ═══════════════════════════════════════ */}
-      <CompaniesSection />
-
-      {/* ═══════════════════════════════════════
-          SECTORS
-      ═══════════════════════════════════════ */}
-      <SectorsSection />
-
-      {/* ═══════════════════════════════════════
-          PARTNER CTA
-      ═══════════════════════════════════════ */}
-      <PartnerCTA />
-
-      {/* ═══════════════════════════════════════
-          LATEST NEWS
-      ═══════════════════════════════════════ */}
-      <NewsSection />
-
-      {/* ═══════════════════════════════════════
-          NEWSLETTER
-      ═══════════════════════════════════════ */}
-      <NewsletterSection />
-
-      {/* ═══════════════════════════════════════
-          QUICK LINKS
-      ═══════════════════════════════════════ */}
-      <QuickLinksSection />
-
-      <Footer />
-    </main>
+      </div> */}
+    </section>
   );
 }
 
-/* ─────────────────────────────────────────────────── */
+/* ════════════════════════════════════════════════════
+   STATS / TRUST BAR
+════════════════════════════════════════════════════ */
+const STATS: StatItem[] = [
+  { value: '500+', label: 'Products Supplied' },
+  { value: 'UAE', label: 'Wide Coverage' },
+  { value: '3', label: 'Product Categories' },
+  { value: '100%', label: 'Quality Committed' },
+];
 
-function BentoSection() {
-  const { ref, visible } = useReveal(0.1);
+function StatsBar() {
   return (
-    <section className="py-32 px-6 lg:px-12 max-w-[1400px] mx-auto">
-      <div
-        ref={ref}
-        className="mb-16"
-        style={{ opacity: visible ? 1 : 0, transform: visible ? 'none' : 'translateY(24px)', transition: 'all 0.8s ease' }}
-      >
-        <h2 className="text-xs font-bold text-orange-500 tracking-widest uppercase mb-3">Multi-Sector Business Group</h2>
-        <h3 className="text-4xl md:text-5xl font-extrabold text-black tracking-tight">Three Companies.<br />One Standard.</h3>
-        <p className="text-gray-500 mt-5 max-w-2xl text-base leading-relaxed">
-          Yasil Energy Group operates across energy, trading, and maintenance — delivering reliable, high-performance solutions from our UAE base to industries across the region.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-5" style={{ gridAutoRows: '270px' }}>
-        <StatCard value="10+" label="Years of Industry Experience" />
-        <DivisionCard title="Yasil Energy" sub="Oil & Gas Equipment" img="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?q=80&w=800&auto=format&fit=crop" />
-        <DivisionCard title="Quick Clean Trading" sub="Appliances & Equipment" img="https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?q=80&w=800&auto=format&fit=crop" />
-        <DivisionCard title="Perfect Maintenance" sub="Building & Facility Services" img="https://images.unsplash.com/photo-1581578731548-c64695cc6952?q=80&w=800&auto=format&fit=crop" />
-        <DivisionCard title="Onshore & Offshore" sub="Field Operations Support" img="https://images.unsplash.com/photo-1504711434969-e33886168f5c?q=80&w=800&auto=format&fit=crop" />
-        <StatCard value="100+" label="Satisfied Clients Across UAE" />
-        <StatCard value="3" label="Specialised Group Companies" />
-        <DivisionCard title="Quality & Compliance" sub="Regulatory Standards" img="https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?q=80&w=800&auto=format&fit=crop" />
-      </div>
-
-      <div className="mt-16 flex justify-center">
-        <button className="bg-[#111827] hover:bg-[#1F2937] text-white px-10 py-3.5 rounded-full text-sm font-bold transition-all shadow-xl hover:shadow-2xl hover:-translate-y-0.5">
-          Explore Our Group
-        </button>
+    <section className="bg-[#0A1628] border-b border-blue-900/40 py-8 px-6 lg:px-16">
+      <div className="max-w-6xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-6">
+        {STATS.map((s, i) => (
+          <motion.div
+            key={i}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ delay: i * 0.1, duration: 0.5 }}
+            className="text-center"
+          >
+            <p className="text-3xl font-extrabold text-white tracking-tight">{s.value}</p>
+            <p className="text-[10px] text-blue-300/70 uppercase tracking-widest font-bold mt-1">{s.label}</p>
+          </motion.div>
+        ))}
       </div>
     </section>
   );
 }
 
-/* ─────────────────────────────────────────────────── */
-
-function CompaniesSection() {
+/* ════════════════════════════════════════════════════
+   ABOUT STRIP
+════════════════════════════════════════════════════ */
+function AboutStrip() {
   const { ref, visible } = useReveal(0.1);
-
-  const companies = [
-    {
-      tag: 'YASIL ENERGY',
-      name: 'Oil Field Equipment Trading',
-      desc: 'Yasil Energy is the core pillar of YEGroup, serving the oil and gas sector with an extensive portfolio of high-quality equipment and specialized services.',
-      services: ['Oil & gas field equipment trading', 'Onshore & offshore facilities support', 'Electrical, mechanical & safety equipment wholesale', 'Import and general trading'],
-      img: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?q=80&w=800&auto=format&fit=crop',
-      accent: 'bg-orange-500',
-    },
-    {
-      tag: 'QUICK CLEAN',
-      name: 'General Trading L.L.C – O.P.C',
-      desc: 'Quick Clean General Trading focuses on high-demand household and commercial products, including electronics, home appliances, and vehicle care equipment.',
-      services: ['General trading of home & electronic appliances', 'Car wash and cleaning equipment', 'Cooling systems and refrigeration units'],
-      img: 'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?q=80&w=800&auto=format&fit=crop',
-      accent: 'bg-orange-500',
-    },
-    {
-      tag: 'PERFECT GENERAL MAINTENANCE',
-      name: 'Reliable Maintenance Solutions',
-      desc: 'Perfect General Maintenance specializes in high-quality facility and building maintenance solutions for both residential and commercial properties.',
-      services: ['Complete building & facility maintenance solutions', 'Routine maintenance services', 'On-demand professional repair services'],
-      img: 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?q=80&w=800&auto=format&fit=crop',
-      accent: 'bg-orange-500',
-    },
-  ];
-
   return (
-    <section className="bg-[#F0EFEB] py-32 px-6 lg:px-12">
-      <div className="max-w-[1400px] mx-auto">
-        <div
+    <section className="py-28 px-6 lg:px-16 max-w-7xl mx-auto">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+        <motion.div
           ref={ref}
-          style={{ opacity: visible ? 1 : 0, transform: visible ? 'none' : 'translateY(24px)', transition: 'all 0.8s ease' }}
+          initial={{ opacity: 0, x: -40 }}
+          animate={visible ? { opacity: 1, x: 0 } : {}}
+          transition={{ duration: 0.8, ease: 'easeOut' }}
+        >
+          <p className="text-blue-600 text-xs font-bold uppercase tracking-[0.3em] mb-4">Who We Are</p>
+          <h2 className="text-4xl md:text-5xl font-extrabold text-[#0A1628] leading-tight tracking-tight mb-6">
+            UAE's Trusted<br />
+            <span className="text-blue-600">Trading Partner</span>
+          </h2>
+          <p className="text-gray-500 text-base leading-relaxed mb-6">
+            Quick Clean General Trading L.L.C – O.P.C is a UAE-based company under Yasil Energy Group, specializing in supplying high-demand household and commercial products across the region.
+          </p>
+          <p className="text-gray-500 text-base leading-relaxed mb-10">
+            With a focus on quality, reliability, and customer satisfaction, we serve homes, businesses, automotive service centers, and commercial facilities with products that perform.
+          </p>
+          <Link href="/about">
+            <span className="inline-flex items-center gap-2 bg-[#0A1628] hover:bg-blue-700 text-white px-8 py-3.5 rounded-full text-sm font-bold uppercase tracking-widest transition-all duration-300 cursor-pointer">
+              Learn More
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <path d="M5 12h14M12 5l7 7-7 7" />
+              </svg>
+            </span>
+          </Link>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, x: 40 }}
+          animate={visible ? { opacity: 1, x: 0 } : {}}
+          transition={{ duration: 0.8, delay: 0.2, ease: 'easeOut' }}
+          className="grid grid-cols-2 gap-4"
+        >
+          {[
+            { label: 'Quality Products', icon: '✦', color: 'bg-blue-50 border-blue-100' },
+            { label: 'Reliable Supply', icon: '◈', color: 'bg-slate-50 border-slate-100' },
+            { label: 'Competitive Pricing', icon: '◉', color: 'bg-blue-50 border-blue-100' },
+            { label: 'Customer-Focused', icon: '⬡', color: 'bg-slate-50 border-slate-100' },
+          ].map((item, i) => (
+            <motion.div
+              key={i}
+              whileHover={{ y: -4, scale: 1.02 }}
+              transition={{ duration: 0.2 }}
+              className={`${item.color} border rounded-2xl p-6 flex flex-col gap-3`}
+            >
+              <span className="text-blue-600 text-xl">{item.icon}</span>
+              <p className="text-[#0A1628] font-bold text-sm leading-snug">{item.label}</p>
+            </motion.div>
+          ))}
+        </motion.div>
+      </div>
+    </section>
+  );
+}
+
+/* ════════════════════════════════════════════════════
+   PRODUCT CATEGORIES
+════════════════════════════════════════════════════ */
+const PRODUCTS: ProductCategory[] = [
+  {
+    icon: (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <rect x="2" y="3" width="20" height="14" rx="2" />
+        <path d="M8 21h8M12 17v4" />
+      </svg>
+    ),
+    title: 'Home & Electronics',
+    desc: 'Appliances and electronic products that power everyday life — from essential household items to modern consumer electronics.',
+    items: ['Household appliances', 'Consumer electronics', 'Everyday utility products', 'Kitchen & home essentials'],
+    img: 'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?q=80&w=800&auto=format&fit=crop',
+    delay: 0,
+  },
+  {
+    icon: (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <path d="M3 12h18M3 6h18M3 18h18" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+    ),
+    title: 'Car Wash & Cleaning',
+    desc: 'Professional cleaning systems and car wash equipment built for service stations, garages, and commercial facilities.',
+    items: ['Professional car wash machines', 'High-pressure cleaning systems', 'Service station equipment', 'Industrial cleaning tools'],
+    img: 'https://images.unsplash.com/photo-1607860108855-64acf2078ed9?q=80&w=800&auto=format&fit=crop',
+    delay: 0.12,
+  },
+  {
+    icon: (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
+        <circle cx="12" cy="12" r="4" />
+      </svg>
+    ),
+    title: 'Cooling & Refrigeration',
+    desc: 'Efficient temperature control solutions for the UAE climate — from commercial air cooling to industrial refrigeration units.',
+    items: ['Air cooling systems', 'Commercial refrigeration', 'Temperature control units', 'Industrial cooling solutions'],
+    img: 'https://images.unsplash.com/photo-1621905252507-b35492cc74b4?q=80&w=800&auto=format&fit=crop',
+    delay: 0.24,
+  },
+];
+
+function ProductsSection() {
+  const { ref, visible } = useReveal(0.1);
+  return (
+    <section className="bg-[#F0F4FF] py-28 px-6 lg:px-16">
+      <div className="max-w-7xl mx-auto">
+        <motion.div
+          ref={ref}
+          initial={{ opacity: 0, y: 24 }}
+          animate={visible ? { opacity: 1, y: 0 } : {}}
+          transition={{ duration: 0.7 }}
           className="mb-16"
         >
-          <h2 className="text-xs font-bold text-orange-500 tracking-widest uppercase mb-3">Group Structure</h2>
-          <h3 className="text-4xl md:text-5xl font-extrabold text-black tracking-tight">Our Companies</h3>
-          <p className="text-gray-600 mt-5 max-w-2xl text-base leading-relaxed">
-            Our group consists of three distinct yet complementary companies, each specialized in its field and aligned with our mission to serve diverse markets with excellence and efficiency.
+          <p className="text-blue-600 text-xs font-bold uppercase tracking-[0.3em] mb-3">What We Offer</p>
+          <h2 className="text-4xl md:text-5xl font-extrabold text-[#0A1628] tracking-tight">
+            Our Product<br /><span className="text-blue-500">Categories</span>
+          </h2>
+          <p className="text-gray-500 mt-5 max-w-2xl text-base leading-relaxed">
+            Three focused categories, each built around reliability and performance for UAE homes and businesses.
           </p>
-        </div>
+        </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {companies.map((co, i) => (
-            <CompanyCard key={i} co={co} delay={i * 120} />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
+          {PRODUCTS.map((p, i) => (
+            <motion.div
+              key={i}
+              initial={{ opacity: 0, y: 32 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: '-60px' }}
+              transition={{ delay: p.delay, duration: 0.65 }}
+              whileHover={{ y: -6 }}
+              className="bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-shadow duration-500 group cursor-pointer"
+            >
+              {/* Image */}
+              <div className="relative h-52 overflow-hidden">
+                <img
+                  src={p.img}
+                  alt={p.title}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0A1628]/90 via-[#0A1628]/30 to-transparent" />
+                <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-blue-500 scale-x-0 group-hover:scale-x-100 transition-transform duration-500 origin-left" />
+                <div className="absolute bottom-5 left-6 text-blue-300">{p.icon}</div>
+              </div>
+
+              {/* Body */}
+              <div className="p-7">
+                <h3 className="text-lg font-extrabold text-[#0A1628] tracking-tight mb-3">{p.title}</h3>
+                <p className="text-sm text-gray-500 leading-relaxed mb-5">{p.desc}</p>
+                <div className="space-y-2">
+                  {p.items.map((item, j) => (
+                    <div key={j} className="flex items-center gap-2.5 text-sm text-gray-600">
+                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />
+                      {item}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
           ))}
         </div>
       </div>
@@ -287,138 +424,110 @@ function CompaniesSection() {
   );
 }
 
-function CompanyCard({ co, delay }: { co: any; delay: number }) {
+/* ════════════════════════════════════════════════════
+   WHY CHOOSE US — BENTO GRID
+════════════════════════════════════════════════════ */
+const WHY_ITEMS: WhyItem[] = [
+  { icon: '◈', title: 'Quality Products', desc: 'Every product in our catalog meets rigorous quality standards, selected for durability and performance.' },
+  { icon: '⬡', title: 'Reliable Supply Chain', desc: 'Consistent availability and on-time delivery thanks to our established supply network.' },
+  { icon: '◉', title: 'Competitive Pricing', desc: 'Business-friendly pricing that makes quality accessible without compromise.' },
+  { icon: '✦', title: 'Customer-Focused Service', desc: 'Dedicated support to ensure you always find the right product for your specific needs.' },
+];
+
+function WhyChooseUs() {
   const { ref, visible } = useReveal(0.1);
-  const [hovered, setHovered] = useState(false);
-
   return (
-    <div
-      ref={ref}
-      style={{
-        opacity: visible ? 1 : 0,
-        transform: visible ? 'translateY(0)' : 'translateY(32px)',
-        transition: `opacity 0.7s ease ${delay}ms, transform 0.7s ease ${delay}ms`,
-      }}
-      className={`rounded-3xl overflow-hidden shadow-sm cursor-pointer group transition-all duration-500 ${hovered ? 'shadow-2xl -translate-y-2' : ''}`}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-    >
-      {/* Photo */}
-      <div className="relative h-52 overflow-hidden">
-        <img
-          src={co.img}
-          alt={co.tag}
-          className="w-full h-full object-cover grayscale-[30%] group-hover:grayscale-0 group-hover:scale-110 transition-all duration-700"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-        <div className="absolute bottom-5 left-6">
-          <span className="text-[9px] font-bold text-orange-400 uppercase tracking-widest">{co.tag}</span>
-          <p className="text-base font-extrabold text-white tracking-tight leading-snug mt-0.5">{co.name}</p>
-        </div>
-        {/* orange bottom accent bar on hover */}
-        <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-orange-500 scale-x-0 group-hover:scale-x-100 transition-transform duration-500 origin-left" />
-      </div>
-
-      {/* Body */}
-      <div className="bg-[#EFECE5] p-7 flex flex-col gap-5">
-        <p className="text-sm text-gray-600 leading-relaxed">{co.desc}</p>
-        <div>
-          <p className="text-[10px] font-bold text-orange-500 uppercase tracking-widest mb-3">Key Services</p>
-          <ul className="space-y-2">
-            {co.services.map((s: string, j: number) => (
-              <li key={j} className="flex items-start gap-2.5 text-sm text-gray-700">
-                <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-orange-500 shrink-0" />
-                {s}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <button className="mt-2 self-start bg-[#111827] hover:bg-orange-500 text-white px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest transition-all duration-300 shadow-md hover:shadow-lg hover:-translate-y-0.5">
-          Visit Website ↗
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/* ─────────────────────────────────────────────────── */
-
-function SectorsSection() {
-  const { ref, visible } = useReveal(0.1);
-  const themes = [
-    { title: 'Energy & Oil · Gas', img: 'https://images.unsplash.com/photo-1466611653911-95081537e5b7?q=80&w=800&auto=format&fit=crop' },
-    { title: 'General Trading',     img: 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?q=80&w=800&auto=format&fit=crop' },
-    { title: 'Maintenance Services',img: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?q=80&w=800&auto=format&fit=crop' },
-  ];
-  return (
-    <section className="py-32 px-6 lg:px-12 max-w-[1400px] mx-auto">
-      <div ref={ref} style={{ opacity: visible ? 1 : 0, transform: visible ? 'none' : 'translateY(24px)', transition: 'all 0.8s ease' }}>
-        <h2 className="text-4xl md:text-5xl font-extrabold text-black mb-4 tracking-tight">Our Sectors</h2>
-        <p className="text-gray-600 mb-12 max-w-2xl text-base">
-          Three distinct business areas — each specialist-led, each built to deliver at scale across the UAE.
-        </p>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 h-[450px]">
-          {themes.map((t, i) => (
-            <div key={i} className="relative rounded-3xl overflow-hidden group cursor-pointer shadow-md">
-              <img src={t.img} alt={t.title} className="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent group-hover:opacity-80 transition-opacity duration-500" />
-              <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-orange-500 scale-x-0 group-hover:scale-x-100 transition-transform duration-500 origin-left" />
-              <h3 className="absolute bottom-8 left-8 text-2xl font-bold text-white tracking-wide">{t.title}</h3>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ─────────────────────────────────────────────────── */
-
-function PartnerCTA() {
-  return (
-    <section className="bg-[#050505] py-28 relative overflow-hidden">
-      <img src="https://images.unsplash.com/photo-1552674605-db6ffd4facb5?q=80&w=2070&auto=format&fit=crop" alt="bg" className="absolute inset-0 w-full h-full object-cover opacity-20 mix-blend-luminosity" />
-      <div className="absolute inset-0 bg-gradient-to-r from-black via-black/90 to-transparent" />
-      <div className="relative z-10 max-w-[1400px] mx-auto px-6 lg:px-12">
-        <h2 className="text-5xl font-extrabold text-white mb-6 tracking-tight">Partner With Us</h2>
-        <p className="text-gray-400 max-w-lg mb-10 text-base leading-relaxed">
-          Yasil Energy Group is your long-term partner in energy, trading, and maintenance. Let's build efficient, scalable solutions tailored to your operational needs.
-        </p>
-        <button className="bg-orange-500 hover:bg-orange-400 text-white px-10 py-4 rounded-full text-sm font-bold transition-all shadow-[0_0_20px_rgba(249,115,22,0.3)] hover:shadow-[0_0_30px_rgba(249,115,22,0.5)]">
-          Get In Touch
-        </button>
-      </div>
-    </section>
-  );
-}
-
-/* ─────────────────────────────────────────────────── */
-
-function NewsSection() {
-  const { ref, visible } = useReveal(0.1);
-  const news = [
-    { title: 'Yasil Energy expands oil & gas equipment portfolio for offshore operations in the UAE', img: 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?q=80&w=800&auto=format&fit=crop' },
-    { title: 'Quick Clean Trading launches new commercial cooling & refrigeration product line', img: 'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?q=80&w=800&auto=format&fit=crop' },
-    { title: 'Perfect General Maintenance reaches 100+ client milestone across Abu Dhabi', img: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?q=80&w=800&auto=format&fit=crop' },
-  ];
-  return (
-    <section className="py-32 px-6 lg:px-12 max-w-[1400px] mx-auto">
-      <div ref={ref} style={{ opacity: visible ? 1 : 0, transform: visible ? 'none' : 'translateY(24px)', transition: 'all 0.8s ease' }}>
-        <h2 className="text-4xl md:text-5xl font-extrabold text-black mb-4 tracking-tight">
-          Latest News<br /><span className="text-gray-400">and Updates</span>
+    <section className="py-28 px-6 lg:px-16 max-w-7xl mx-auto">
+      <motion.div
+        ref={ref}
+        initial={{ opacity: 0, y: 24 }}
+        animate={visible ? { opacity: 1, y: 0 } : {}}
+        transition={{ duration: 0.7 }}
+        className="mb-16"
+      >
+        <p className="text-blue-600 text-xs font-bold uppercase tracking-[0.3em] mb-3">The Quick Clean Edge</p>
+        <h2 className="text-4xl md:text-5xl font-extrabold text-[#0A1628] tracking-tight">
+          Why Choose<br /><span className="text-blue-500">Quick Clean</span>
         </h2>
-        <p className="text-gray-500 mb-12 max-w-2xl text-base">
-          Stay informed with announcements and insights from Yasil Energy Group.
-        </p>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {news.map((n, i) => (
-            <div key={i} className="rounded-3xl overflow-hidden group cursor-pointer relative h-[380px] shadow-md">
-              <img src={n.img} alt={n.title} className="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent" />
-              <div className="absolute bottom-0 left-0 p-8">
-                <h3 className="text-white font-bold text-lg leading-snug group-hover:text-orange-400 transition-colors duration-300">{n.title}</h3>
-              </div>
-            </div>
+      </motion.div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+        {WHY_ITEMS.map((item, i) => (
+          <motion.div
+            key={i}
+            initial={{ opacity: 0, y: 30 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: '-40px' }}
+            transition={{ delay: i * 0.1, duration: 0.6 }}
+            whileHover={{ y: -5, scale: 1.02 }}
+            className="bg-[#F0F4FF] rounded-3xl p-8 flex flex-col gap-4 cursor-pointer group transition-all duration-300 hover:bg-blue-600"
+          >
+            <span className="text-2xl text-blue-600 group-hover:text-white transition-colors duration-300">
+              {item.icon}
+            </span>
+            <h3 className="text-base font-extrabold text-[#0A1628] group-hover:text-white transition-colors duration-300 tracking-tight">
+              {item.title}
+            </h3>
+            <p className="text-sm text-gray-500 group-hover:text-blue-100 transition-colors duration-300 leading-relaxed">
+              {item.desc}
+            </p>
+          </motion.div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* ════════════════════════════════════════════════════
+   INDUSTRIES SERVED
+════════════════════════════════════════════════════ */
+const INDUSTRIES: IndustryItem[] = [
+  { icon: '🏠', title: 'Households', desc: 'Reliable appliances and cooling products for modern UAE homes.' },
+  { icon: '🏪', title: 'Retail Businesses', desc: 'Quality trading solutions that keep shops stocked and customers satisfied.' },
+  { icon: '🚗', title: 'Automotive Centers', desc: 'Professional car wash machines for service stations and garages.' },
+  { icon: '🏢', title: 'Commercial Facilities', desc: 'Industrial cooling and maintenance products for large-scale operations.' },
+];
+
+function IndustriesSection() {
+  const { ref, visible } = useReveal(0.1);
+  return (
+    <section className="bg-[#0A1628] py-28 px-6 lg:px-16 overflow-hidden">
+      <div className="max-w-7xl mx-auto">
+        <motion.div
+          ref={ref}
+          initial={{ opacity: 0, y: 24 }}
+          animate={visible ? { opacity: 1, y: 0 } : {}}
+          transition={{ duration: 0.7 }}
+          className="mb-16"
+        >
+          <p className="text-blue-400 text-xs font-bold uppercase tracking-[0.3em] mb-3">Sectors We Serve</p>
+          <h2 className="text-4xl md:text-5xl font-extrabold text-white tracking-tight">
+            Who We<br /><span className="text-blue-400">Serve</span>
+          </h2>
+          <p className="text-gray-400 mt-5 max-w-xl text-base leading-relaxed">
+            From individual households to large commercial operations, Quick Clean products are built for every environment.
+          </p>
+        </motion.div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {INDUSTRIES.map((ind, i) => (
+            <motion.div
+              key={i}
+              initial={{ opacity: 0, y: 32 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ delay: i * 0.1, duration: 0.65 }}
+              whileHover={{ y: -6 }}
+              className="border border-blue-900/50 hover:border-blue-500/50 rounded-3xl p-8 flex flex-col gap-4 transition-all duration-400 cursor-pointer group hover:bg-blue-950/50"
+            >
+              <span className="text-3xl">{ind.icon}</span>
+              <h3 className="text-base font-extrabold text-white group-hover:text-blue-300 transition-colors tracking-tight">
+                {ind.title}
+              </h3>
+              <p className="text-sm text-gray-500 group-hover:text-gray-400 transition-colors leading-relaxed">
+                {ind.desc}
+              </p>
+            </motion.div>
           ))}
         </div>
       </div>
@@ -426,56 +535,72 @@ function NewsSection() {
   );
 }
 
-/* ─────────────────────────────────────────────────── */
-
-function NewsletterSection() {
+/* ════════════════════════════════════════════════════
+   CTA SECTION
+════════════════════════════════════════════════════ */
+function CTASection() {
   return (
-    <section className="bg-[#14120E] py-28 relative overflow-hidden">
-      <div className="absolute right-0 top-0 opacity-20 w-1/2 h-full bg-cover bg-center" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1558618666-fcd25c85cd64?q=80&w=800&auto=format&fit=crop')" }} />
-      <div className="relative z-10 max-w-[1400px] mx-auto px-6 lg:px-12 flex flex-col md:flex-row justify-between items-center gap-12">
-        <div>
-          <h2 className="text-4xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">Subscribe To<br /><span className="text-orange-500">Our Newsletter</span></h2>
-          <p className="text-gray-400 max-w-md text-base">Receive the latest updates, project milestones, and industry insights directly to your inbox.</p>
-        </div>
-        <div className="w-full md:w-auto flex max-w-lg bg-white/5 p-2 rounded-full border border-white/10 shadow-2xl focus-within:border-orange-500/50 transition-colors">
-          <input type="email" placeholder="Your Email Address" className="bg-transparent text-white px-6 py-3 w-full md:w-80 focus:outline-none placeholder-gray-500 text-sm" />
-          <button className="bg-orange-500 hover:bg-orange-400 text-white px-8 py-3 rounded-full text-sm font-bold transition-colors">Subscribe</button>
-        </div>
+    <section className="relative py-28 px-6 lg:px-16 overflow-hidden bg-white">
+      {/* Decorative circles */}
+      <div className="absolute -top-24 -right-24 w-96 h-96 bg-blue-50 rounded-full opacity-60" />
+      <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-blue-100/40 rounded-full" />
+
+      <div className="relative z-10 max-w-4xl mx-auto text-center">
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.7 }}
+        >
+          <p className="text-blue-600 text-xs font-bold uppercase tracking-[0.3em] mb-4">Ready to Begin?</p>
+          <h2 className="text-4xl md:text-5xl font-extrabold text-[#0A1628] tracking-tight mb-6">
+            Looking for Reliable<br />
+            <span className="text-blue-600">Products?</span>
+          </h2>
+          <p className="text-gray-500 text-base max-w-xl mx-auto leading-relaxed mb-12">
+            Get in touch with Quick Clean to find the right appliances, cleaning equipment, or cooling solutions for your home or business.
+          </p>
+          <div className="flex flex-wrap justify-center gap-4">
+            <Link href="/contact">
+              <motion.span
+                whileHover={{ scale: 1.04 }}
+                whileTap={{ scale: 0.97 }}
+                className="bg-blue-600 hover:bg-blue-500 text-white px-10 py-4 rounded-full text-sm font-bold uppercase tracking-widest transition-colors shadow-[0_0_28px_rgba(37,99,235,0.3)] hover:shadow-[0_0_36px_rgba(37,99,235,0.5)] cursor-pointer inline-block"
+              >
+                Contact Us
+              </motion.span>
+            </Link>
+            <Link href="/about">
+              <motion.span
+                whileHover={{ scale: 1.04 }}
+                whileTap={{ scale: 0.97 }}
+                className="border-2 border-[#0A1628] text-[#0A1628] hover:bg-[#0A1628] hover:text-white px-10 py-4 rounded-full text-sm font-bold uppercase tracking-widest transition-all duration-300 cursor-pointer inline-block"
+              >
+                Learn About Us
+              </motion.span>
+            </Link>
+          </div>
+        </motion.div>
       </div>
     </section>
   );
 }
 
-/* ─────────────────────────────────────────────────── */
 
-function QuickLinksSection() {
+
+/* ════════════════════════════════════════════════════
+   PAGE EXPORT
+════════════════════════════════════════════════════ */
+export default function Home() {
   return (
-    <section className="py-32 px-6 lg:px-12 max-w-[1400px] mx-auto">
-      <h2 className="text-3xl font-extrabold text-black mb-10 tracking-tight">Quick Links</h2>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* HQ Card */}
-        <div className="bg-[#EFECE5] rounded-[32px] p-10 flex items-center gap-8 group cursor-pointer hover:bg-[#E5E1D8] transition-colors shadow-sm">
-          <div className="w-20 h-28 bg-gradient-to-br from-orange-400 to-orange-600 rounded-2xl shadow-xl flex flex-col items-center justify-center text-white text-xs font-bold text-center p-2 leading-tight transform group-hover:-rotate-3 group-hover:scale-105 transition-all duration-500 shrink-0">
-            <span className="text-2xl mb-1">🏢</span>YEGroup<br />HQ
-          </div>
-          <div>
-            <h3 className="text-2xl font-bold text-black mb-2 tracking-tight">Headquarters</h3>
-            <p className="text-sm text-gray-500 leading-relaxed">P.O. Box 91800, Musaffah 43<br />Abu Dhabi, UAE</p>
-            <p className="text-sm text-orange-500 font-semibold mt-2">+971 2 565 6023</p>
-          </div>
-        </div>
-        {/* Action Cards */}
-        <div className="space-y-5">
-          {['Become A Partner', 'Request a Service'].map((label) => (
-            <div key={label} className="bg-[#EFECE5] rounded-[32px] p-8 flex items-center justify-between group cursor-pointer hover:bg-[#E5E1D8] transition-colors shadow-sm">
-              <h3 className="text-xl font-bold text-black tracking-tight">{label}</h3>
-              <div className="w-11 h-11 rounded-full bg-white flex items-center justify-center shadow-md group-hover:scale-110 group-hover:bg-orange-500 group-hover:text-white transition-all duration-300">
-                <span className="font-bold text-base">↗</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
+    <main className="min-h-screen bg-white text-gray-900 selection:bg-blue-600 selection:text-white">
+      <HeroCarousel />
+      <StatsBar />
+      <AboutStrip />
+      <ProductsSection />
+      <WhyChooseUs />
+      <IndustriesSection />
+      <CTASection />
+    </main>
   );
 }
