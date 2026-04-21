@@ -79,9 +79,10 @@ export default function Footer() {
             </h3>
 
             <div className="text-sm text-white/60 space-y-3">
-              <p>Abu Dhabi, UAE</p>
-              <p>+971 XX XXX XXXX</p>
-              <p>info@yasilenergy.com</p>
+              <p>123 Business Bay, Dubai
+United Arab Emirates</p>
+              <p>+971 4 123 4567</p>
+              <p>info@quickcleantrading.com</p>
             </div>
 
             {/* SMALL NOTE */}
@@ -96,7 +97,7 @@ export default function Footer() {
         <div className="border-t border-white/10 mt-14 pt-6 flex flex-col md:flex-row justify-between items-center gap-4">
 
           <p className="text-xs text-white/50">
-            © {new Date().getFullYear()} Quick Clean General Trading. All rights reserved.
+            © {new Date().getFullYear()} Quick Clean General Trading. All rights reserved. Developed by Devntom Soluions
           </p>
 
           <div className="flex gap-6 text-xs text-white/50">

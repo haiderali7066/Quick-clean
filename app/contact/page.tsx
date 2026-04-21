@@ -33,9 +33,9 @@ export default function QuickCleanContact() {
   ];
 
   const contactCards = [
-    { icon: '📍', label: 'Headquarters', value: 'P.O. Box 91800, Musaffah 43\nAbu Dhabi, UAE' },
+    { icon: '📍', label: 'Headquarters', value: '123 Business Bay, Dubai United Arab Emirates' },
     { icon: '📞', label: 'Phone', value: '+971 2 565 6023\n+971 50 820 6545' },
-    { icon: '✉️', label: 'Email', value: 'info@yasilenergy.com' },
+    { icon: '✉️', label: 'Email', value: 'info@Quickclean.com' },
   ];
 
   const faqs = [
@@ -112,7 +112,7 @@ export default function QuickCleanContact() {
         <div className="relative z-10 max-w-[1400px] mx-auto px-6 lg:px-12">
           <h2 className="text-4xl font-extrabold text-white mb-4 tracking-tight">We respond within 24 hours.</h2>
           <p className="text-gray-400 max-w-md mb-8 text-base">Our team operates Sunday–Thursday, 9am–6pm GST. All enquiries are answered promptly.</p>
-          <a href="mailto:info@yasilenergy.com" className="inline-block bg-[#0057FF] hover:bg-[#0047DD] text-white px-10 py-4 rounded-full text-sm font-bold transition-all shadow-[0_0_20px_rgba(0,87,255,0.35)] hover:shadow-[0_0_32px_rgba(0,87,255,0.55)]">
+          <a href="mailto:info@Quickclean.com" className="inline-block bg-[#0057FF] hover:bg-[#0047DD] text-white px-10 py-4 rounded-full text-sm font-bold transition-all shadow-[0_0_20px_rgba(0,87,255,0.35)] hover:shadow-[0_0_32px_rgba(0,87,255,0.55)]">
             Email Us Directly
           </a>
         </div>
@@ -224,9 +224,9 @@ function SidebarSection() {
               <span className="text-white text-sm font-semibold group-hover:text-[#38BDF8] transition-colors">{p}</span>
             </a>
           ))}
-          <a href="mailto:info@yasilenergy.com" className="flex items-center gap-3 bg-[#0057FF]/10 hover:bg-[#0057FF]/20 border border-[#0057FF]/30 rounded-xl px-4 py-3 transition-colors group">
+          <a href="mailto:info@Quickclean.com" className="flex items-center gap-3 bg-[#0057FF]/10 hover:bg-[#0057FF]/20 border border-[#0057FF]/30 rounded-xl px-4 py-3 transition-colors group">
             <span className="text-[#38BDF8]">✉️</span>
-            <span className="text-[#38BDF8] text-sm font-semibold group-hover:text-white transition-colors">info@yasilenergy.com</span>
+            <span className="text-[#38BDF8] text-sm font-semibold group-hover:text-white transition-colors">info@Quickclean.com</span>
           </a>
         </div>
       </div>
