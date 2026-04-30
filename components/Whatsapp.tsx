@@ -22,7 +22,7 @@ const WhatsappButton = () => {
         {/* Logo Circle */}
         <div className="w-full h-full rounded-full bg-white shadow-lg border flex items-center justify-center overflow-hidden hover:scale-105 transition">
           <Image
-            src="/qcLogo.png" // replace with your logo
+            src="/qcLogo.PNG" // replace with your logo
             alt="Company Logo"
             width={46}
             height={46}
