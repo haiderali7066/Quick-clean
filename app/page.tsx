@@ -13,6 +13,7 @@ interface Slide {
   tag: string;
   img: string;
   cta: string;
+  ctaLink: string;
 }
 
 interface StatItem {
@@ -20,25 +21,25 @@ interface StatItem {
   label: string;
 }
 
-interface ProductCategory {
-  icon: React.ReactNode;
+interface Product {
+  category: 'Top Load' | 'Front Load' | 'Dryer' | 'Accessory';
   title: string;
   desc: string;
-  items: string[];
+  capacity?: string;
+  rpm?: string;
+  coins?: string;
+  times?: { label: string; value: string }[];
+  badge?: string;
   img: string;
-  delay: number;
 }
 
-interface WhyItem {
-  icon: React.ReactNode;
-  title: string;
-  desc: string;
-}
-
-interface IndustryItem {
-  icon: React.ReactNode;
-  title: string;
-  desc: string;
+interface TestimonialItem {
+  name: string;
+  role: string;
+  text: string;
+  rating: number;
+  initials: string;
+  color: string;
 }
 
 /* ════════════════════════════════════════════════════
@@ -55,25 +56,28 @@ function useReveal(threshold = 0.12) {
 ════════════════════════════════════════════════════ */
 const SLIDES: Slide[] = [
   {
-    tag: 'Home & Commercial Solutions',
-    headline: 'Reliable Products\nfor Every Space',
-    sub: 'From appliances to cooling systems — Quick Clean delivers quality products built for efficiency and lasting performance across UAE homes and businesses.',
-    img: 'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?q=80&w=2070&auto=format&fit=crop',
-    cta: 'Explore Products',
+    tag: 'Commercial Laundry Solutions',
+    headline: 'Coin-Operated\nLaundry Machines',
+    sub: 'Professional-grade vending washing machines for laundromats, apartments, gyms, and commercial facilities across the UAE.',
+    img: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?q=80&w=2070&auto=format&fit=crop',
+    cta: 'View Products',
+    ctaLink: '/products',
   },
   {
-    tag: 'Professional Car Wash Equipment',
-    headline: 'Power Your\nWash Station',
-    sub: 'Professional-grade car wash machines and cleaning systems trusted by service stations and garages across the UAE.',
-    img: 'https://images.unsplash.com/photo-1607860108855-64acf2078ed9?q=80&w=2070&auto=format&fit=crop',
-    cta: 'View Equipment',
+    tag: 'Top & Front Load Machines',
+    headline: 'Built for\nHeavy-Duty Use',
+    sub: 'From compact 6kg units to heavy-duty 12kg machines — our coin-operated washers deliver consistent results, every cycle.',
+    img: 'https://images.unsplash.com/photo-1545173168-9f1947eebb7f?q=80&w=2070&auto=format&fit=crop',
+    cta: 'Explore Range',
+    ctaLink: '/products',
   },
   {
-    tag: 'Cooling & Refrigeration',
-    headline: 'Stay Cool.\nStay Efficient.',
-    sub: 'Advanced air cooling and refrigeration units designed for the UAE climate — ideal for commercial and industrial environments.',
-    img: 'https://images.unsplash.com/photo-1621905252507-b35492cc74b4?q=80&w=2070&auto=format&fit=crop',
-    cta: 'See Solutions',
+    tag: 'Dryers & Accessories',
+    headline: 'Complete Laundry\nEcosystem',
+    sub: 'Coin-operated dryers, multi-coin acceptors, and custom stands — everything you need to set up a fully operational laundry station.',
+    img: 'https://images.unsplash.com/photo-1610557892470-55d9e80c0bce?q=80&w=2070&auto=format&fit=crop',
+    cta: 'See Accessories',
+    ctaLink: '/products',
   },
 ];
 
@@ -113,7 +117,6 @@ function HeroCarousel() {
 
   return (
     <section className="relative w-full h-[92vh] bg-[#060F1E] overflow-hidden">
-      {/* Background image */}
       <AnimatePresence custom={direction} mode="sync">
         <motion.div
           key={`bg-${current}`}
@@ -131,14 +134,10 @@ function HeroCarousel() {
         </motion.div>
       </AnimatePresence>
 
-      {/* Overlays */}
       <div className="absolute inset-0 bg-gradient-to-r from-[#040D1E]/95 via-[#040D1E]/70 to-transparent z-10" />
       <div className="absolute inset-0 bg-gradient-to-t from-[#040D1E]/60 via-transparent to-transparent z-10" />
-
-      {/* Bottom accent */}
       <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-gradient-to-r from-blue-500 via-blue-400 to-transparent z-20" />
 
-      {/* Content */}
       <div className="relative z-20 h-full flex flex-col justify-end px-6 lg:px-16 pb-28 max-w-6xl">
         <AnimatePresence custom={direction} mode="wait">
           <motion.div
@@ -160,14 +159,14 @@ function HeroCarousel() {
               {slide.sub}
             </p>
             <div className="flex flex-wrap gap-4">
-              <Link href="/contact">
+              <Link href={slide.ctaLink}>
                 <span className="bg-blue-600 hover:bg-blue-500 text-white px-8 py-3.5 rounded-full text-sm font-bold uppercase tracking-widest transition-all duration-300 shadow-[0_0_24px_rgba(37,99,235,0.4)] hover:shadow-[0_0_32px_rgba(37,99,235,0.6)] cursor-pointer inline-block">
                   {slide.cta}
                 </span>
               </Link>
-              <Link href="/about">
+              <Link href="/contact">
                 <span className="border border-white/30 backdrop-blur-sm text-white px-8 py-3.5 rounded-full text-sm font-bold uppercase tracking-widest hover:bg-white/10 transition-all duration-300 cursor-pointer inline-block">
-                  About Us
+                  Get a Quote
                 </span>
               </Link>
             </div>
@@ -175,57 +174,41 @@ function HeroCarousel() {
         </AnimatePresence>
       </div>
 
-      {/* Slide indicators */}
       <div className="absolute bottom-10 right-12 z-20 flex items-center gap-3">
         {SLIDES.map((_, i) => (
           <button
             key={i}
             onClick={() => goTo(i, i > current ? 1 : -1)}
             className={`transition-all duration-500 rounded-full ${
-              i === current
-                ? 'w-8 h-2 bg-blue-400'
-                : 'w-2 h-2 bg-white/30 hover:bg-white/60'
+              i === current ? 'w-8 h-2 bg-blue-400' : 'w-2 h-2 bg-white/30 hover:bg-white/60'
             }`}
           />
         ))}
       </div>
 
-      {/* Prev / Next */}
       <button
         onClick={prev}
         className="absolute left-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full border border-white/20 bg-white/5 backdrop-blur-sm flex items-center justify-center text-white hover:bg-white/15 transition-all duration-300"
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M15 18l-6-6 6-6" />
-        </svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M15 18l-6-6 6-6" /></svg>
       </button>
       <button
         onClick={next}
         className="absolute right-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full border border-white/20 bg-white/5 backdrop-blur-sm flex items-center justify-center text-white hover:bg-white/15 transition-all duration-300"
       >
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M9 18l6-6-6-6" />
-        </svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 18l6-6-6-6" /></svg>
       </button>
-
-      {/* Group badge */}
-      {/* <div className="absolute top-8 right-12 z-20">
-        <div className="bg-white/8 backdrop-blur-md border border-white/10 rounded-2xl px-5 py-3 text-center">
-          <p className="text-[9px] text-blue-300 uppercase tracking-widest font-bold">Part of</p>
-          <p className="text-white text-xs font-bold mt-0.5">Yasil Energy Group</p>
-        </div>
-      </div> */}
     </section>
   );
 }
 
 /* ════════════════════════════════════════════════════
-   STATS / TRUST BAR
+   STATS BAR
 ════════════════════════════════════════════════════ */
 const STATS: StatItem[] = [
-  { value: '500+', label: 'Products Supplied' },
+  { value: '9+', label: 'Machine Models' },
   { value: 'UAE', label: 'Wide Coverage' },
-  { value: '3', label: 'Product Categories' },
+  { value: '3-Coin', label: 'Control System' },
   { value: '100%', label: 'Quality Committed' },
 ];
 
@@ -267,21 +250,20 @@ function AboutStrip() {
         >
           <p className="text-blue-600 text-xs font-bold uppercase tracking-[0.3em] mb-4">Who We Are</p>
           <h2 className="text-4xl md:text-5xl font-extrabold text-[#0A1628] leading-tight tracking-tight mb-6">
-            UAE's Trusted<br />
-            <span className="text-blue-600">Trading Partner</span>
+            UAE's Premier<br />
+            <span className="text-blue-600">Vending Laundry</span><br />
+            Machine Supplier
           </h2>
           <p className="text-gray-500 text-base leading-relaxed mb-6">
-            Quick Clean General Trading L.L.C – O.P.C is a UAE-based company under Yasil Energy Group, specializing in supplying high-demand household and commercial products across the region.
+            Quick Clean General Trading L.L.C – O.P.C is a UAE-based company under Yasil Energy Group, specializing in supplying coin-operated washing machines and laundry equipment for commercial and residential use across the region.
           </p>
           <p className="text-gray-500 text-base leading-relaxed mb-10">
-            With a focus on quality, reliability, and customer satisfaction, we serve homes, businesses, automotive service centers, and commercial facilities with products that perform.
+            From compact 6kg front-loaders to heavy-duty 12kg top-load machines, our range covers every laundry setup — laundromats, apartment complexes, gyms, hotels, and service centers.
           </p>
           <Link href="/about">
             <span className="inline-flex items-center gap-2 bg-[#0A1628] hover:bg-blue-700 text-white px-8 py-3.5 rounded-full text-sm font-bold uppercase tracking-widest transition-all duration-300 cursor-pointer">
               Learn More
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                <path d="M5 12h14M12 5l7 7-7 7" />
-              </svg>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
             </span>
           </Link>
         </motion.div>
@@ -293,19 +275,20 @@ function AboutStrip() {
           className="grid grid-cols-2 gap-4"
         >
           {[
-            { label: 'Quality Products', icon: '✦', color: 'bg-blue-50 border-blue-100' },
-            { label: 'Reliable Supply', icon: '◈', color: 'bg-slate-50 border-slate-100' },
-            { label: 'Competitive Pricing', icon: '◉', color: 'bg-blue-50 border-blue-100' },
-            { label: 'Customer-Focused', icon: '⬡', color: 'bg-slate-50 border-slate-100' },
+            { label: 'Coin-Operated', icon: '🪙', desc: '3-coin control system for effortless self-service', color: 'bg-blue-50 border-blue-100' },
+            { label: 'Top & Front Load', icon: '🔄', desc: 'Full range of load types for every installation', color: 'bg-slate-50 border-slate-100' },
+            { label: 'Multiple Capacities', icon: '⚖️', desc: '6kg, 8kg, and 12kg options available', color: 'bg-blue-50 border-blue-100' },
+            { label: 'Dryers & Accessories', icon: '🌀', desc: 'Complete ecosystem — washers, dryers, and stands', color: 'bg-slate-50 border-slate-100' },
           ].map((item, i) => (
             <motion.div
               key={i}
               whileHover={{ y: -4, scale: 1.02 }}
               transition={{ duration: 0.2 }}
-              className={`${item.color} border rounded-2xl p-6 flex flex-col gap-3`}
+              className={`${item.color} border rounded-2xl p-6 flex flex-col gap-2`}
             >
-              <span className="text-blue-600 text-xl">{item.icon}</span>
+              <span className="text-2xl">{item.icon}</span>
               <p className="text-[#0A1628] font-bold text-sm leading-snug">{item.label}</p>
+              <p className="text-gray-400 text-xs leading-relaxed">{item.desc}</p>
             </motion.div>
           ))}
         </motion.div>
@@ -315,52 +298,99 @@ function AboutStrip() {
 }
 
 /* ════════════════════════════════════════════════════
-   PRODUCT CATEGORIES
+   PRODUCTS SECTION
 ════════════════════════════════════════════════════ */
-const PRODUCTS: ProductCategory[] = [
+const FEATURED_PRODUCTS: Product[] = [
   {
-    icon: (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-        <rect x="2" y="3" width="20" height="14" rx="2" />
-        <path d="M8 21h8M12 17v4" />
-      </svg>
-    ),
-    title: 'Home & Electronics',
-    desc: 'Appliances and electronic products that power everyday life — from essential household items to modern consumer electronics.',
-    items: ['Household appliances', 'Consumer electronics', 'Everyday utility products', 'Kitchen & home essentials'],
-    img: 'https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?q=80&w=800&auto=format&fit=crop',
-    delay: 0,
+    category: 'Top Load',
+    title: '12 Kg Top Load Washing Machine',
+    desc: 'Heavy-duty 12kg capacity top load vending washing machine, perfect for commercial applications.',
+    capacity: '12 Kg',
+    coins: '3/Coin Control',
+    times: [
+      { label: 'Quick Wash', value: '23 min' },
+      { label: 'Standard', value: '34 min' },
+      { label: 'Heavy Wash', value: '45 min' },
+    ],
+    img: 'https://images.unsplash.com/photo-1626806787461-102c1bfaaea1?q=80&w=800&auto=format&fit=crop',
+    badge: 'Best Seller',
   },
   {
-    icon: (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-        <path d="M3 12h18M3 6h18M3 18h18" />
-        <circle cx="12" cy="12" r="3" />
-      </svg>
-    ),
-    title: 'Car Wash & Cleaning',
-    desc: 'Professional cleaning systems and car wash equipment built for service stations, garages, and commercial facilities.',
-    items: ['Professional car wash machines', 'High-pressure cleaning systems', 'Service station equipment', 'Industrial cleaning tools'],
-    img: 'https://images.unsplash.com/photo-1607860108855-64acf2078ed9?q=80&w=800&auto=format&fit=crop',
-    delay: 0.12,
+    category: 'Front Load',
+    title: '12 Kg Front Load Washing Machine',
+    desc: 'Professional 12kg capacity front load vending washing machine with high spin speed for better results.',
+    capacity: '12 Kg',
+    rpm: '1200 RPM',
+    coins: '3/Coin Control',
+    times: [
+      { label: 'Quick Wash', value: '25 min' },
+      { label: 'Standard', value: '35 min' },
+      { label: 'Heavy Wash', value: '45 min' },
+    ],
+    img: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?q=80&w=800&auto=format&fit=crop',
+    badge: 'Popular',
   },
   {
-    icon: (
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-        <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
-        <circle cx="12" cy="12" r="4" />
-      </svg>
-    ),
-    title: 'Cooling & Refrigeration',
-    desc: 'Efficient temperature control solutions for the UAE climate — from commercial air cooling to industrial refrigeration units.',
-    items: ['Air cooling systems', 'Commercial refrigeration', 'Temperature control units', 'Industrial cooling solutions'],
-    img: 'https://images.unsplash.com/photo-1621905252507-b35492cc74b4?q=80&w=800&auto=format&fit=crop',
-    delay: 0.24,
+    category: 'Front Load',
+    title: '8 Kg Front Load Washing Machine',
+    desc: 'Versatile 8kg capacity front load vending washing machine suitable for various applications.',
+    capacity: '8 Kg',
+    rpm: '1200 RPM',
+    coins: '3/Coin Control',
+    times: [
+      { label: 'Quick Wash', value: '25 min' },
+      { label: 'Standard', value: '35 min' },
+      { label: 'Heavy Wash', value: '45 min' },
+    ],
+    img: 'https://images.unsplash.com/photo-1545173168-9f1947eebb7f?q=80&w=800&auto=format&fit=crop',
+  },
+  {
+    category: 'Dryer',
+    title: '7 kg Coin Operated Front Load Dryer',
+    desc: 'Energy-efficient 7kg capacity front load coin operated dryer with electronic control system.',
+    capacity: '7 Kg',
+    coins: 'Electronic/3 Coin',
+    img: 'https://images.unsplash.com/photo-1610557892470-55d9e80c0bce?q=80&w=800&auto=format&fit=crop',
+    badge: 'New',
+  },
+  {
+    category: 'Top Load',
+    title: '6 Kg Top Load Washing Machine',
+    desc: 'Space-efficient 6kg capacity top load vending washing machine for smaller installations.',
+    capacity: '6 Kg',
+    coins: '3 Coin Control',
+    times: [
+      { label: 'Quick Wash', value: '23 min' },
+      { label: 'Standard', value: '34 min' },
+      { label: 'Heavy Wash', value: '45 min' },
+    ],
+    img: 'https://images.unsplash.com/photo-1582735689369-4fe89db7114c?q=80&w=800&auto=format&fit=crop',
+  },
+  {
+    category: 'Accessory',
+    title: 'Multi Coin Acceptor with Time Control',
+    desc: 'Advanced multi-coin acceptor compatible with all kinds of coins and tokens, featuring CPU program control.',
+    coins: 'Coins / Tokens',
+    img: 'https://images.unsplash.com/photo-1518458028785-8fbcd101ebb9?q=80&w=800&auto=format&fit=crop',
   },
 ];
 
+const CATEGORY_COLORS: Record<string, string> = {
+  'Top Load': 'bg-blue-600',
+  'Front Load': 'bg-indigo-600',
+  'Dryer': 'bg-orange-500',
+  'Accessory': 'bg-emerald-600',
+};
+
 function ProductsSection() {
   const { ref, visible } = useReveal(0.1);
+  const [activeFilter, setActiveFilter] = useState<string>('All');
+  const filters = ['All', 'Top Load', 'Front Load', 'Dryer', 'Accessory'];
+
+  const filtered = activeFilter === 'All'
+    ? FEATURED_PRODUCTS
+    : FEATURED_PRODUCTS.filter(p => p.category === activeFilter);
+
   return (
     <section className="bg-[#F0F4FF] py-28 px-6 lg:px-16">
       <div className="max-w-7xl mx-auto">
@@ -369,73 +399,163 @@ function ProductsSection() {
           initial={{ opacity: 0, y: 24 }}
           animate={visible ? { opacity: 1, y: 0 } : {}}
           transition={{ duration: 0.7 }}
-          className="mb-16"
+          className="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-6"
         >
-          <p className="text-blue-600 text-xs font-bold uppercase tracking-[0.3em] mb-3">What We Offer</p>
-          <h2 className="text-4xl md:text-5xl font-extrabold text-[#0A1628] tracking-tight">
-            Our Product<br /><span className="text-blue-500">Categories</span>
-          </h2>
-          <p className="text-gray-500 mt-5 max-w-2xl text-base leading-relaxed">
-            Three focused categories, each built around reliability and performance for UAE homes and businesses.
-          </p>
+          <div>
+            <p className="text-blue-600 text-xs font-bold uppercase tracking-[0.3em] mb-3">What We Offer</p>
+            <h2 className="text-4xl md:text-5xl font-extrabold text-[#0A1628] tracking-tight">
+              Our Products
+            </h2>
+            <p className="text-gray-500 mt-4 max-w-xl text-base leading-relaxed">
+              Professional coin-operated laundry machines built for commercial performance and self-service convenience.
+            </p>
+          </div>
+          <Link href="/products">
+            <span className="inline-flex items-center gap-2 border-2 border-[#0A1628] text-[#0A1628] hover:bg-[#0A1628] hover:text-white px-7 py-3 rounded-full text-sm font-bold uppercase tracking-widest transition-all duration-300 cursor-pointer whitespace-nowrap">
+              View All Products
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+            </span>
+          </Link>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-7">
-          {PRODUCTS.map((p, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 32 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-60px' }}
-              transition={{ delay: p.delay, duration: 0.65 }}
-              whileHover={{ y: -6 }}
-              className="bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-shadow duration-500 group cursor-pointer"
+        {/* Filters */}
+        <div className="flex flex-wrap gap-3 mb-10">
+          {filters.map(f => (
+            <button
+              key={f}
+              onClick={() => setActiveFilter(f)}
+              className={`px-5 py-2 rounded-full text-xs font-bold uppercase tracking-widest transition-all duration-300 ${
+                activeFilter === f
+                  ? 'bg-blue-600 text-white shadow-[0_0_16px_rgba(37,99,235,0.35)]'
+                  : 'bg-white text-gray-500 hover:bg-blue-50 border border-gray-200'
+              }`}
             >
-              {/* Image */}
-              <div className="relative h-52 overflow-hidden">
-                <img
-                  src={p.img}
-                  alt={p.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0A1628]/90 via-[#0A1628]/30 to-transparent" />
-                <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-blue-500 scale-x-0 group-hover:scale-x-100 transition-transform duration-500 origin-left" />
-                <div className="absolute bottom-5 left-6 text-blue-300">{p.icon}</div>
-              </div>
-
-              {/* Body */}
-              <div className="p-7">
-                <h3 className="text-lg font-extrabold text-[#0A1628] tracking-tight mb-3">{p.title}</h3>
-                <p className="text-sm text-gray-500 leading-relaxed mb-5">{p.desc}</p>
-                <div className="space-y-2">
-                  {p.items.map((item, j) => (
-                    <div key={j} className="flex items-center gap-2.5 text-sm text-gray-600">
-                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />
-                      {item}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </motion.div>
+              {f}
+            </button>
           ))}
         </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
+          <AnimatePresence mode="popLayout">
+            {filtered.map((p, i) => (
+              <motion.div
+                key={p.title}
+                layout
+                initial={{ opacity: 0, y: 32 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                transition={{ delay: i * 0.07, duration: 0.5 }}
+                whileHover={{ y: -6 }}
+                className="bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-shadow duration-500 group cursor-pointer"
+              >
+                {/* Image */}
+                <div className="relative h-52 overflow-hidden bg-gray-100">
+                  <img
+                    src={p.img}
+                    alt={p.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0A1628]/80 via-[#0A1628]/20 to-transparent" />
+                  <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-blue-500 scale-x-0 group-hover:scale-x-100 transition-transform duration-500 origin-left" />
+                  {/* Category badge */}
+                  <span className={`absolute top-4 left-4 ${CATEGORY_COLORS[p.category]} text-white text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full`}>
+                    {p.category}
+                  </span>
+                  {/* Best-seller badge */}
+                  {p.badge && (
+                    <span className="absolute top-4 right-4 bg-white/90 text-[#0A1628] text-[10px] font-bold uppercase tracking-widest px-3 py-1 rounded-full">
+                      {p.badge}
+                    </span>
+                  )}
+                </div>
+
+                {/* Body */}
+                <div className="p-7">
+                  <h3 className="text-base font-extrabold text-[#0A1628] tracking-tight mb-2">{p.title}</h3>
+                  <p className="text-sm text-gray-500 leading-relaxed mb-5">{p.desc}</p>
+
+                  {/* Specs */}
+                  <div className="flex flex-wrap gap-2 mb-5">
+                    {p.capacity && (
+                      <span className="bg-blue-50 text-blue-700 text-xs font-bold px-3 py-1 rounded-full border border-blue-100">
+                        {p.capacity}
+                      </span>
+                    )}
+                    {p.coins && (
+                      <span className="bg-slate-50 text-slate-700 text-xs font-bold px-3 py-1 rounded-full border border-slate-200">
+                        🪙 {p.coins}
+                      </span>
+                    )}
+                    {p.rpm && (
+                      <span className="bg-indigo-50 text-indigo-700 text-xs font-bold px-3 py-1 rounded-full border border-indigo-100">
+                        {p.rpm}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Wash times */}
+                  {p.times && (
+                    <div className="border-t border-gray-100 pt-4 mb-5">
+                      <p className="text-[10px] text-gray-400 uppercase font-bold tracking-widest mb-3">Wash Times</p>
+                      <div className="grid grid-cols-3 gap-2">
+                        {p.times.map((t, j) => (
+                          <div key={j} className="bg-gray-50 rounded-xl p-2.5 text-center">
+                            <p className="text-xs font-bold text-[#0A1628]">{t.value}</p>
+                            <p className="text-[9px] text-gray-400 mt-0.5 leading-tight">{t.label}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <Link href="/products">
+                    <span className="flex items-center gap-2 text-blue-600 hover:text-blue-800 text-sm font-bold transition-colors group/btn cursor-pointer">
+                      View Details
+                      <svg className="group-hover/btn:translate-x-1 transition-transform" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+                    </span>
+                  </Link>
+                </div>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </div>
+
+        {/* View More CTA */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6 }}
+          className="mt-14 text-center"
+        >
+          <Link href="/products">
+            <motion.span
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.97 }}
+              className="bg-blue-600 hover:bg-blue-500 text-white px-10 py-4 rounded-full text-sm font-bold uppercase tracking-widest transition-colors shadow-[0_0_28px_rgba(37,99,235,0.3)] hover:shadow-[0_0_36px_rgba(37,99,235,0.5)] cursor-pointer inline-flex items-center gap-3"
+            >
+              Browse All Products
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+            </motion.span>
+          </Link>
+        </motion.div>
       </div>
     </section>
   );
 }
 
 /* ════════════════════════════════════════════════════
-   WHY CHOOSE US — BENTO GRID
+   WHY CHOOSE US
 ════════════════════════════════════════════════════ */
-const WHY_ITEMS: WhyItem[] = [
-  { icon: '◈', title: 'Quality Products', desc: 'Every product in our catalog meets rigorous quality standards, selected for durability and performance.' },
-  { icon: '⬡', title: 'Reliable Supply Chain', desc: 'Consistent availability and on-time delivery thanks to our established supply network.' },
-  { icon: '◉', title: 'Competitive Pricing', desc: 'Business-friendly pricing that makes quality accessible without compromise.' },
-  { icon: '✦', title: 'Customer-Focused Service', desc: 'Dedicated support to ensure you always find the right product for your specific needs.' },
-];
-
 function WhyChooseUs() {
   const { ref, visible } = useReveal(0.1);
+  const items = [
+    { icon: '🪙', title: 'Coin-Operated Convenience', desc: 'Built-in 3-coin control systems with LED displays for fully self-service, cashless laundry experiences.' },
+    { icon: '⚙️', title: 'Commercial-Grade Build', desc: 'Heavy-duty components engineered for continuous use — designed to handle the demands of commercial laundry.' },
+    { icon: '📏', title: 'Multiple Capacities', desc: 'From compact 6kg to heavy-duty 12kg, we have the right machine for every installation size.' },
+    { icon: '🤝', title: 'End-to-End Supply', desc: 'Machines, dryers, coin acceptors, and stands — everything you need from one reliable UAE supplier.' },
+  ];
+
   return (
     <section className="py-28 px-6 lg:px-16 max-w-7xl mx-auto">
       <motion.div
@@ -452,7 +572,7 @@ function WhyChooseUs() {
       </motion.div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-        {WHY_ITEMS.map((item, i) => (
+        {items.map((item, i) => (
           <motion.div
             key={i}
             initial={{ opacity: 0, y: 30 }}
@@ -462,9 +582,7 @@ function WhyChooseUs() {
             whileHover={{ y: -5, scale: 1.02 }}
             className="bg-[#F0F4FF] rounded-3xl p-8 flex flex-col gap-4 cursor-pointer group transition-all duration-300 hover:bg-blue-600"
           >
-            <span className="text-2xl text-blue-600 group-hover:text-white transition-colors duration-300">
-              {item.icon}
-            </span>
+            <span className="text-3xl">{item.icon}</span>
             <h3 className="text-base font-extrabold text-[#0A1628] group-hover:text-white transition-colors duration-300 tracking-tight">
               {item.title}
             </h3>
@@ -481,15 +599,15 @@ function WhyChooseUs() {
 /* ════════════════════════════════════════════════════
    INDUSTRIES SERVED
 ════════════════════════════════════════════════════ */
-const INDUSTRIES: IndustryItem[] = [
-  { icon: '🏠', title: 'Households', desc: 'Reliable appliances and cooling products for modern UAE homes.' },
-  { icon: '🏪', title: 'Retail Businesses', desc: 'Quality trading solutions that keep shops stocked and customers satisfied.' },
-  { icon: '🚗', title: 'Automotive Centers', desc: 'Professional car wash machines for service stations and garages.' },
-  { icon: '🏢', title: 'Commercial Facilities', desc: 'Industrial cooling and maintenance products for large-scale operations.' },
-];
-
 function IndustriesSection() {
   const { ref, visible } = useReveal(0.1);
+  const industries = [
+    { icon: '🏪', title: 'Laundromats', desc: 'Self-service laundromat setups powered by our coin-operated washers and dryers.' },
+    { icon: '🏢', title: 'Apartment Complexes', desc: 'Shared laundry rooms for residential buildings — efficient, coin-operated, and low-maintenance.' },
+    { icon: '🏨', title: 'Hotels & Hostels', desc: 'Guest laundry facilities that run themselves, reducing staff workload and costs.' },
+    { icon: '🏋️', title: 'Gyms & Clubs', desc: 'On-site laundry solutions for sports centers and fitness clubs.' },
+  ];
+
   return (
     <section className="bg-[#0A1628] py-28 px-6 lg:px-16 overflow-hidden">
       <div className="max-w-7xl mx-auto">
@@ -505,12 +623,12 @@ function IndustriesSection() {
             Who We<br /><span className="text-blue-400">Serve</span>
           </h2>
           <p className="text-gray-400 mt-5 max-w-xl text-base leading-relaxed">
-            From individual households to large commercial operations, Quick Clean products are built for every environment.
+            Our vending laundry machines are deployed across a wide range of commercial and residential environments throughout the UAE.
           </p>
         </motion.div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {INDUSTRIES.map((ind, i) => (
+          {industries.map((ind, i) => (
             <motion.div
               key={i}
               initial={{ opacity: 0, y: 32 }}
@@ -521,12 +639,110 @@ function IndustriesSection() {
               className="border border-blue-900/50 hover:border-blue-500/50 rounded-3xl p-8 flex flex-col gap-4 transition-all duration-400 cursor-pointer group hover:bg-blue-950/50"
             >
               <span className="text-3xl">{ind.icon}</span>
-              <h3 className="text-base font-extrabold text-white group-hover:text-blue-300 transition-colors tracking-tight">
-                {ind.title}
-              </h3>
-              <p className="text-sm text-gray-500 group-hover:text-gray-400 transition-colors leading-relaxed">
-                {ind.desc}
+              <h3 className="text-base font-extrabold text-white group-hover:text-blue-300 transition-colors tracking-tight">{ind.title}</h3>
+              <p className="text-sm text-gray-500 group-hover:text-gray-400 transition-colors leading-relaxed">{ind.desc}</p>
+            </motion.div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ════════════════════════════════════════════════════
+   TESTIMONIALS
+════════════════════════════════════════════════════ */
+const TESTIMONIALS: TestimonialItem[] = [
+  {
+    name: 'Ahmed Al Rashid',
+    role: 'Laundromat Owner, Dubai',
+    text: 'We installed 8 of Quick Clean\'s 12kg top-load machines in our laundromat and the results have been outstanding. The 3-coin control is reliable, customers love the LED display, and maintenance has been minimal.',
+    rating: 5,
+    initials: 'AA',
+    color: 'bg-blue-600',
+  },
+  {
+    name: 'Sarah Mitchell',
+    role: 'Property Manager, Abu Dhabi',
+    text: 'Quick Clean supplied vending washers and dryers for our apartment complex. Setup was smooth, the machines handle heavy daily use without issues, and tenants are very satisfied with the coin-operated system.',
+    rating: 5,
+    initials: 'SM',
+    color: 'bg-indigo-600',
+  },
+  {
+    name: 'Khalid Hamdan',
+    role: 'Gym Facility Manager, Sharjah',
+    text: 'The 6kg front load machines are perfect for our gym\'s locker room laundry. Compact, efficient, and the coin mechanism works flawlessly. Quick Clean delivered everything on time and provided great after-sales support.',
+    rating: 5,
+    initials: 'KH',
+    color: 'bg-blue-800',
+  },
+  {
+    name: 'Fatima Al Zaabi',
+    role: 'Hotel Operations, Ajman',
+    text: 'We outfitted our guest laundry area with Quick Clean machines and couldn\'t be happier. The multiple wash cycle times — quick, standard, heavy — give guests real flexibility. Highly recommend for hospitality setups.',
+    rating: 5,
+    initials: 'FA',
+    color: 'bg-teal-600',
+  },
+];
+
+function TestimonialsSection() {
+  const { ref, visible } = useReveal(0.1);
+  return (
+    <section className="py-28 px-6 lg:px-16 bg-white">
+      <div className="max-w-7xl mx-auto">
+        <motion.div
+          ref={ref}
+          initial={{ opacity: 0, y: 24 }}
+          animate={visible ? { opacity: 1, y: 0 } : {}}
+          transition={{ duration: 0.7 }}
+          className="mb-16 text-center"
+        >
+          <p className="text-blue-600 text-xs font-bold uppercase tracking-[0.3em] mb-3">What Clients Say</p>
+          <h2 className="text-4xl md:text-5xl font-extrabold text-[#0A1628] tracking-tight">
+            Trusted by Businesses<br /><span className="text-blue-500">Across the UAE</span>
+          </h2>
+          <p className="text-gray-500 mt-5 max-w-xl mx-auto text-base leading-relaxed">
+            Laundromat owners, property managers, and facility operators rely on Quick Clean for their vending laundry needs.
+          </p>
+        </motion.div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-7">
+          {TESTIMONIALS.map((t, i) => (
+            <motion.div
+              key={i}
+              initial={{ opacity: 0, y: 32 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: '-40px' }}
+              transition={{ delay: i * 0.1, duration: 0.65 }}
+              whileHover={{ y: -4 }}
+              className="bg-[#F0F4FF] rounded-3xl p-8 flex flex-col gap-6 cursor-default group hover:shadow-lg transition-shadow duration-400"
+            >
+              {/* Stars */}
+              <div className="flex gap-1">
+                {Array.from({ length: t.rating }).map((_, s) => (
+                  <svg key={s} width="16" height="16" viewBox="0 0 24 24" fill="#2563EB" className="shrink-0">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                  </svg>
+                ))}
+              </div>
+
+              {/* Quote */}
+              <p className="text-gray-600 text-sm leading-relaxed flex-1">
+                &ldquo;{t.text}&rdquo;
               </p>
+
+              {/* Author */}
+              <div className="flex items-center gap-4 border-t border-gray-200 pt-5">
+                <div className={`${t.color} w-11 h-11 rounded-full flex items-center justify-center text-white text-sm font-extrabold shrink-0`}>
+                  {t.initials}
+                </div>
+                <div>
+                  <p className="text-[#0A1628] text-sm font-extrabold">{t.name}</p>
+                  <p className="text-gray-400 text-xs mt-0.5">{t.role}</p>
+                </div>
+              </div>
             </motion.div>
           ))}
         </div>
@@ -541,7 +757,6 @@ function IndustriesSection() {
 function CTASection() {
   return (
     <section className="relative py-28 px-6 lg:px-16 overflow-hidden bg-white">
-      {/* Decorative circles */}
       <div className="absolute -top-24 -right-24 w-96 h-96 bg-blue-50 rounded-full opacity-60" />
       <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-blue-100/40 rounded-full" />
 
@@ -554,11 +769,11 @@ function CTASection() {
         >
           <p className="text-blue-600 text-xs font-bold uppercase tracking-[0.3em] mb-4">Ready to Begin?</p>
           <h2 className="text-4xl md:text-5xl font-extrabold text-[#0A1628] tracking-tight mb-6">
-            Looking for Reliable<br />
-            <span className="text-blue-600">Products?</span>
+            Set Up Your Laundry<br />
+            <span className="text-blue-600">Station Today</span>
           </h2>
           <p className="text-gray-500 text-base max-w-xl mx-auto leading-relaxed mb-12">
-            Get in touch with Quick Clean to find the right appliances, cleaning equipment, or cooling solutions for your home or business.
+            Get in touch with Quick Clean to find the right coin-operated washing machines, dryers, and accessories for your commercial or residential setup.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <Link href="/contact">
@@ -570,13 +785,13 @@ function CTASection() {
                 Contact Us
               </motion.span>
             </Link>
-            <Link href="/about">
+            <Link href="/products">
               <motion.span
                 whileHover={{ scale: 1.04 }}
                 whileTap={{ scale: 0.97 }}
                 className="border-2 border-[#0A1628] text-[#0A1628] hover:bg-[#0A1628] hover:text-white px-10 py-4 rounded-full text-sm font-bold uppercase tracking-widest transition-all duration-300 cursor-pointer inline-block"
               >
-                Learn About Us
+                View All Products
               </motion.span>
             </Link>
           </div>
@@ -585,8 +800,6 @@ function CTASection() {
     </section>
   );
 }
-
-
 
 /* ════════════════════════════════════════════════════
    PAGE EXPORT
@@ -600,6 +813,7 @@ export default function Home() {
       <ProductsSection />
       <WhyChooseUs />
       <IndustriesSection />
+      <TestimonialsSection />
       <CTASection />
     </main>
   );
